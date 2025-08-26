@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title> EL PYRO - Commande Cadres ⚪</title>
+<style>
+  body { font-family: 'Segoe UI', Arial, sans-serif; background:#111; color:#fff; padding:30px; direction:rtl; }
+  form { background:#1a1a1a; padding:25px; border-radius:14px; max-width:750px; margin:auto; box-shadow:0 0 25px rgba(255,255,255,0.08);}
+  h2 {text-align:center;margin-bottom:25px;font-size:1.8em;}
+  label {display:block;margin-top:12px;font-weight:600;}
+  input, .slider {width:100%;padding:8px;margin-top:6px;border-radius:8px;border:1px solid #333;background:#222;color:#fff;}
+  input:focus {border-color:#fff;outline:none;}
+  .slider { background:#eee; height:8px; cursor:pointer; }
+  .cadre {border:1px solid #333;padding:18px;margin:18px 0;border-radius:10px;background:#1f1f1f;animation:fadeIn 0.5s ease;position:relative;}
+  .prix {font-weight:bold;margin-top:15px;font-size:1.1em;text-align:center;}
+  .remove-btn {margin-top:10px;background:#333;border:none;color:#aaa;font-size:1em;cursor:pointer;padding:6px 12px;border-radius:6px;display:block;margin-right:auto;margin-left:auto;}
+  .remove-btn:hover {background:#555;color:#fff;}
+  .preview {margin-top:10px;max-width:120px;max-height:120px;border-radius:8px;display:none;}
+  .stars {display:flex;gap:5px;cursor:pointer;margin-top:8px;justify-content:center;}
+  .stars span {font-size:1.6em;color:#555;}
+  .stars span.active {color:gold;}
+  button {margin-top:18px;padding:12px;background:#fff;color:#000;border:none;border-radius:8px;cursor:pointer;width:100%;font-size:1.1em;font-weight:bold;transition:0.3s;}
+  button:hover {background:#000;color:#fff;border:1px solid #fff;}
+  #globalQuantityBox {position:sticky;top:0;background:#222;padding:12px;border-radius:12px;text-align:center;margin-bottom:20px;}
+  #globalQuantitySlider {width:100%;height:10px;border-radius:8px;appearance:none;cursor:pointer;}
+  #globalQuantitySlider::-webkit-slider-thumb {appearance:none;width:18px;height:18px;background:#fff;border-radius:50%;}
+  #remiseNotif {margin-top:8px;font-size:1em;font-weight:bold;}
+  @keyframes fadeIn {from {opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+</style>
+</head>
+<body>
+
+<form id="commandeForm">
+  <h2>🖤 EL PYRO - Commande Cadres ⚪</h2>
+
+  <!-- Slider global -->
+  <div id="globalQuantityBox">
+    <label>📦 الكمية الاجمالية :</label>
+    <input type="range" id="globalQuantitySlider" min="0" max="50" value="0" disabled>
+    <div id="remiseNotif">Aucune remise</div>
+  </div>
+
+  <!-- Infos client -->
+  <label>👤 الاسم و اللقب :</label>
+  <input type="text" id="nom" required>
+
+  <label>📞 رقم الهاتف :</label>
+  <input type="text" id="telephone" required>
+
+  <label>🏠 العنوان الكامل : الولاية – البلدية – الحي</label>
+  <input type="text" id="adresse" required>
+
+  <hr>
+
+  <!-- Lignes de commande -->
+  <div id="cadresContainer"></div>
+  <button type="button" onclick="ajouterCadre()">➕ Ajouter un Cadre</button>
+
+  <!-- Prix -->
+  <div class="prix">💰 المجموع: <span id="prixTotal">0</span> DA</div>
+  <div class="prix">📦 بعد التخفيض: <span id="prixRemise">0</span> DA</div>
+
+  <label>⭐ الخدمة :</label>
+  <div class="stars" id="globalRating">
+    <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
+  </div>
+
+  <button type="submit">✅ تأكيد الطلب</button>
+</form>
+
+<script>
+let compteur = 0;
+
+function ajouterCadre() {
+  compteur++;
+  const container = document.getElementById("cadresContainer");
+
+  const cadreDiv = document.createElement("div");
+  cadreDiv.classList.add("cadre");
+  
+  cadreDiv.innerHTML = `
+    <h3>🖼️ Cadre #${compteur}</h3>
+    
+    <label>📏 الطول (cm): <span class="valHauteur">25</span></label>
+    <input type="range" min="10" max="150" value="25" class="slider hauteur">
+    
+    <label>📐 العرض (cm): <span class="valLargeur">25</span></label>
+    <input type="range" min="10" max="150" value="25" class="slider largeur">
+
+    <label>📦 الكمية :</label>
+    <input type="range" min="1" max="50" value="1" class="slider quantiteCadre">
+    <span class="valQuantite">1</span>
+
+    <label>📎 صورة أو PDF:</label>
+    <input type="file" class="fichier" accept=".jpg,.jpeg,.png,.pdf">
+    <img class="preview">
+    
+    <div class="prix">Prix: <span class="prixCadre">1000</span> DA</div>
+    <button type="button" class="remove-btn" onclick="supprimerCadre(this)">❌ Annuler ce cadre</button>
+  `;
+
+  container.appendChild(cadreDiv);
+
+  // Preview image
+  cadreDiv.querySelector(".fichier").addEventListener("change", function(){
+    const file = this.files[0];
+    const preview = cadreDiv.querySelector(".preview");
+    if(file && file.type.startsWith("image/")){
+      const reader = new FileReader();
+      reader.onload = e => {
+        preview.src = e.target.result;
+        preview.style.display = "block";
+      };
+      reader.readAsDataURL(file);
+    } else { preview.style.display = "none"; }
+  });
+
+  // Sliders interaction
+  cadreDiv.querySelector(".hauteur").addEventListener("input", function(){
+    cadreDiv.querySelector(".valHauteur").textContent = this.value;
+    calculPrixTotal();
+  });
+  cadreDiv.querySelector(".largeur").addEventListener("input", function(){
+    cadreDiv.querySelector(".valLargeur").textContent = this.value;
+    calculPrixTotal();
+  });
+
+  cadreDiv.querySelector(".quantiteCadre").addEventListener("input", function(){
+    cadreDiv.querySelector(".valQuantite").textContent = this.value;
+    calculPrixTotal();
+  });
+
+  calculPrixTotal();
+}
+
+function supprimerCadre(btn){
+  btn.parentElement.remove();
+  calculPrixTotal();
+}
+
+function calculPrixCadre(largeur, hauteur) {
+  let perimeter = 2 * (largeur + hauteur);
+  let prixUnitaire = ((perimeter - 100) / 20) * 200 + 1000;
+  prixUnitaire = Math.round(prixUnitaire / 100) * 100;
+  return Math.max(prixUnitaire, 1000);
+}
+
+function calculPrixTotal() {
+  let total = 0;
+  let totalQuantite = 0;
+  document.querySelectorAll(".cadre").forEach(cadre => {
+    const largeur = parseFloat(cadre.querySelector(".largeur").value);
+    const hauteur = parseFloat(cadre.querySelector(".hauteur").value);
+    const quantite = parseInt(cadre.querySelector(".quantiteCadre").value) || 1;
+    const prix = calculPrixCadre(largeur, hauteur) * quantite;
+    cadre.querySelector(".prixCadre").textContent = prix;
+    total += prix;
+    totalQuantite += quantite;
+  });
+
+  document.getElementById("prixTotal").textContent = total;
+  document.getElementById("globalQuantitySlider").value = totalQuantite;
+
+  let remise = 0;
+  if(totalQuantite >= 30){remise = 0.30;}
+  else if(totalQuantite >= 20){remise = 0.25;}
+  else if(totalQuantite >= 10){remise = 0.20;}
+
+  let prixFinal = total - (total * remise);
+  document.getElementById("prixRemise").textContent = prixFinal;
+
+  const notif = document.getElementById("remiseNotif");
+  const slider = document.getElementById("globalQuantitySlider");
+  if(remise === 0){
+    notif.textContent = "Aucune remise";
+    slider.style.background = "#ccc";
+  } else if(remise === 0.20){
+    notif.textContent = "🎉 Vente en gros: -20%";
+    slider.style.background = "linear-gradient(90deg, #4caf50, #2e7d32)";
+  } else if(remise === 0.25){
+    notif.textContent = "🔥 Vente en gros: -25%";
+    slider.style.background = "linear-gradient(90deg, #ffeb3b, #fbc02d)";
+  } else if(remise === 0.30){
+    notif.textContent = "🚀 Vente en gros: -30%";
+    slider.style.background = "linear-gradient(90deg, #03a9f4, #0288d1)";
+  }
+}
+
+// Global rating
+const globalStars = document.querySelectorAll("#globalRating span");
+globalStars.forEach((star, index) => {
+  star.addEventListener("click", () => {
+    globalStars.forEach((s, i) => s.classList.toggle("active", i <= index));
+  });
+});
+
+document.getElementById("commandeForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  alert("✅ تم تسجيل طلبك بنجاح !");
+});
+</script>
+</body>
+</html>
